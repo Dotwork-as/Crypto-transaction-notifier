@@ -1,0 +1,370 @@
+openapi: 3.0.3
+info:
+  title: Wallet Transaction Notifier API
+  version: "1.0.0"
+  description: Public single-tenant API for dashboard, wallet, activity, settings, and header sections.
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+tags:
+  - name: health
+  - name: header
+  - name: dashboard
+  - name: wallets
+  - name: activity
+  - name: settings
+paths:
+  /health:
+    get:
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /header:
+    get:
+      tags: [header]
+      summary: Header info
+      description: Returns basic information for frontend header section.
+      responses:
+        "200":
+          description: Header payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeaderInfo"
+  /dashboard:
+    get:
+      tags: [dashboard]
+      summary: Dashboard summary
+      description: Returns watched addresses summary for a blockchain.
+      parameters:
+        - in: query
+          name: blockchain
+          required: false
+          schema:
+            type: string
+            example: ethereum
+      responses:
+        "200":
+          description: Dashboard summary payload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /wallets:
+    get:
+      tags: [wallets]
+      summary: List wallets
+      description: Lists wallets for the single-tenant demo user.
+      responses:
+        "200":
+          description: Wallet list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Wallet"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      tags: [wallets]
+      summary: Create wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateWalletRequest"
+      responses:
+        "201":
+          description: Wallet created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /wallets/{id}:
+    delete:
+      tags: [wallets]
+      summary: Delete wallet
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Wallet deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /activity:
+    get:
+      tags: [activity]
+      summary: List activity
+      description: Returns recent notifications for a chat/blockchain/address combination.
+      parameters:
+        - in: query
+          name: chatId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: blockchain
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: address
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 50
+      responses:
+        "200":
+          description: Notification list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /settings/subscriptions:
+    get:
+      tags: [settings]
+      summary: List subscriptions
+      parameters:
+        - in: query
+          name: chatId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: blockchain
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Subscriptions list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subscription"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      tags: [settings]
+      summary: Add subscription
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionRequest"
+      responses:
+        "201":
+          description: Subscription added
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      tags: [settings]
+      summary: Remove subscription
+      parameters:
+        - in: query
+          name: chatId
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: blockchain
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: address
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Subscription removed
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+components:
+  schemas:
+    HeaderInfo:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Wallet Transaction Notifier
+        version:
+          type: string
+          example: v1
+      required: [title, version]
+
+    DashboardSummary:
+      type: object
+      properties:
+        blockchain:
+          type: string
+          example: ethereum
+        addresses:
+          type: array
+          items:
+            type: string
+          example: ["0xabc...", "0xdef..."]
+        count:
+          type: integer
+          example: 2
+      required: [addresses, count]
+
+    Wallet:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: wallet-001
+        userId:
+          type: string
+          example: u-demo
+        blockchain:
+          type: string
+          example: ethereum
+        address:
+          type: string
+          example: 0x0000000000000000000000000000000000000000
+        createdAt:
+          type: string
+          format: date-time
+      required: [userId, blockchain, address, createdAt]
+
+    CreateWalletRequest:
+      type: object
+      properties:
+        blockchain:
+          type: string
+          example: ethereum
+        address:
+          type: string
+          example: 0x0000000000000000000000000000000000000000
+      required: [blockchain, address]
+
+    Notification:
+      type: object
+      properties:
+        chatId:
+          type: string
+          example: "123456"
+        blockchain:
+          type: string
+          example: ethereum
+        address:
+          type: string
+          example: 0x0000000000000000000000000000000000000000
+        txHash:
+          type: string
+          example: 0xabc123
+        direction:
+          type: string
+          enum: [incoming, outgoing]
+        amount:
+          type: number
+          format: double
+          example: 0.42
+        currency:
+          type: string
+          example: ETH
+        timestamp:
+          type: integer
+          format: int64
+          example: 1739987900
+      required: [chatId, blockchain, address, txHash, direction, amount, currency, timestamp]
+
+    Subscription:
+      type: object
+      properties:
+        chatId:
+          type: string
+          example: "123456"
+        blockchain:
+          type: string
+          example: ethereum
+        address:
+          type: string
+          example: 0x0000000000000000000000000000000000000000
+      required: [chatId, blockchain, address]
+
+    SubscriptionRequest:
+      type: object
+      properties:
+        chatId:
+          type: string
+          example: "123456"
+        blockchain:
+          type: string
+          example: ethereum
+        address:
+          type: string
+          example: 0x0000000000000000000000000000000000000000
+      required: [chatId, blockchain, address]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: invalid payload
+      required: [error]
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
